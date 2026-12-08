@@ -32,8 +32,11 @@ COPY --from=build /stage/ /
 # Same path as in the build stage: the binaries find libllama/libggml* there.
 COPY --from=build /llama.cpp/build/bin/ /llama.cpp/build/bin/
 ENV ROCM_PATH=/opt/rocm PATH="/llama.cpp/build/bin:/opt/rocm/bin:${PATH}"
-# Fail the build if any binary is missing a shared library.
-RUN for b in llama-server llama-bench rocm_bandwidth_test rocm-smi; do \
+# ldconfig: rocm-bandwidth-test's libraries were copied into /opt/rocm/lib
+# (on the library path via rocm-core's /etc/ld.so.conf.d/rocm.conf) after
+# pacman last rebuilt the cache. Then fail the build if any binary is
+# missing a shared library.
+RUN ldconfig && for b in llama-server llama-bench rocm_bandwidth_test rocm-smi; do \
       p=$(command -v "$b") || { echo "$b: not on PATH"; exit 1; }; \
       head -c4 "$p" | grep -q ELF || continue; \
       if ldd "$p" | grep "not found"; then echo "$b: missing libraries"; exit 1; fi; \
