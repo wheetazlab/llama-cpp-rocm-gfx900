@@ -9,6 +9,11 @@ Also in the image: `rocm-smi` (Arch `rocm-smi-lib`) and
 [`rocm_bandwidth_test`](https://github.com/ROCm/rocm_bandwidth_test), built
 from source because Arch doesn't package it.
 
+Two stages: the build stage has the full ROCm SDK; the image ships only the
+ROCm runtime libraries and the built binaries. rocBLAS's precompiled kernels
+for every GPU family except gfx900 are deleted, so the image runs only on
+gfx900.
+
 - Image: `ghcr.io/wheetazlab/llama-cpp-rocm-gfx900:llama-<llama.cpp commit>-<this repo's commit>`
 - Versions: `LLAMA_COMMIT` and `RBT_COMMIT` in the [Dockerfile](Dockerfile).
   Change one and push to `main`; the [build workflow](.github/workflows/build.yaml)
