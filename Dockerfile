@@ -3,7 +3,7 @@
 # build gfx900; Arch Linux still ships rocBLAS kernels for it.
 FROM docker.io/library/archlinux:base-devel
 
-RUN pacman -Syu --noconfirm rocm-hip-sdk rocblas hipblas rocm-smi-lib cmake git && pacman -Scc --noconfirm
+RUN pacman -Syu --noconfirm rocm-hip-sdk rocblas hipblas rocm-smi-lib patchelf cmake git && pacman -Scc --noconfirm
 
 # Arch installs ROCm in /opt/rocm and adds it to PATH only in login shells.
 ENV ROCM_PATH=/opt/rocm HIP_PATH=/opt/rocm
