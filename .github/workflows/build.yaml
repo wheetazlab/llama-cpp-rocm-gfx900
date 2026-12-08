@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/llama-cpp-rocm-gfx900
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # The ROCm SDK is tens of GB: drop the runner's preinstalled toolchains
+      # and keep Docker's data on the larger /mnt disk.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo systemctl stop docker
+          sudo mkdir -p /mnt/docker
+          echo '{"data-root": "/mnt/docker"}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl start docker
+          df -h / /mnt
+
+      - name: Tags
+        id: tags
+        run: |
+          llama=$(sed -n 's/^ARG LLAMA_COMMIT=//p' Dockerfile | cut -c1-7)
+          echo "tag=llama-${llama}-$(echo '${{ github.sha }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t "$IMAGE:${{ steps.tags.outputs.tag }}" .
+
+      - name: Size
+        run: |
+          docker image ls "$IMAGE"
+          docker history --no-trunc --format '{{.Size}}\t{{.CreatedBy}}' "$IMAGE:${{ steps.tags.outputs.tag }}" | cut -c1-160
+          df -h / /mnt
+
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:${{ steps.tags.outputs.tag }}"
+          echo "Pushed $IMAGE:${{ steps.tags.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
