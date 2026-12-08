@@ -12,7 +12,7 @@ ENV PATH="/llama.cpp/build/bin:/opt/rocm/bin:${PATH}"
 # rocm-bandwidth-test (https://github.com/ROCm/rocm_bandwidth_test): not an
 # Arch package. develop, because its newest tag is for ROCm 7.2.
 ARG RBT_COMMIT=ad32506a7a64c7f25c063e04b5e0d3df6780eb2c
-RUN git clone https://github.com/ROCm/rocm_bandwidth_test /rbt && git -C /rbt checkout "$RBT_COMMIT" && \
+RUN git clone https://github.com/ROCm/rocm_bandwidth_test /rbt && git -C /rbt checkout "$RBT_COMMIT" && git -C /rbt submodule update --init --recursive && \
     cmake -S /rbt -B /rbt/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/rocm \
       -DAMD_APP_STANDALONE_BUILD_PACKAGE=OFF -DAMD_APP_ROCM_BUILD_PACKAGE=ON && \
     cmake --build /rbt/build -j && cmake --install /rbt/build --prefix /opt/rocm && rm -rf /rbt
