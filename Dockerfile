@@ -16,7 +16,11 @@ RUN git clone https://github.com/ROCm/rocm_bandwidth_test /rbt && git -C /rbt ch
 ARG LLAMA_COMMIT=aa16847d7c49c1094d076dc8e1cdd2413b485a98
 RUN git clone https://github.com/ggml-org/llama.cpp /llama.cpp && git -C /llama.cpp checkout "$LLAMA_COMMIT"
 WORKDIR /llama.cpp
-RUN HIPCXX="$(hipconfig -l)/clang" cmake -B build -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx900 -DCMAKE_BUILD_TYPE=Release && \
+# GGML_NATIVE=OFF: the CPU code is built for talos1-5's i5-9500T (AVX2, FMA,
+# F16C, BMI2; no AVX-512), not for the build machine. Native builds on the
+# GitHub runner used AVX-512 and llama-server died with SIGILL (exit 132).
+RUN HIPCXX="$(hipconfig -l)/clang" cmake -B build -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx900 -DCMAKE_BUILD_TYPE=Release \
+      -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON && \
     cmake --build build -j"$(nproc)" --target llama-server llama-bench
 
 # Runtime stage: only the ROCm runtime libraries. rocBLAS ships precompiled
